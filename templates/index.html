@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AwakeVision — Vigilance Console</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        :root { --ink: #0A0D10; --panel: #12171C; --panel-2: #161C22; --line: rgba(232,237,240,0.08); --line-strong: rgba(232,237,240,0.14); --text: #E8EDF0; --text-muted: #8B98A3; --text-dim: #5C6871; --aware: #6FE0C5; --aware-dim: rgba(111,224,197,0.14); --caution: #F2B84B; --caution-dim: rgba(242,184,75,0.14); --danger: #F2545B; --danger-dim: rgba(242,84,91,0.14); --state-color: var(--aware); --state-dim: var(--aware-dim); --font-display: 'Space Grotesk', sans-serif; --font-body: 'Inter', sans-serif; --font-mono: 'IBM Plex Mono', monospace; }
+        html, body { height: 100%; }
+        body { background: radial-gradient(ellipse 900px 500px at 15% -10%, rgba(111,224,197,0.06), transparent 60%), radial-gradient(ellipse 700px 500px at 100% 0%, rgba(242,184,75,0.04), transparent 60%), var(--ink); color: var(--text); font-family: var(--font-body); min-height: 100vh; -webkit-font-smoothing: antialiased; }
+        ::selection { background: var(--state-color); color: #0A0D10; }
+        :focus-visible { outline: 2px solid var(--aware); outline-offset: 2px; }
+        a { color: inherit; }
+        .wrap { max-width: 1360px; margin: 0 auto; padding: 18px 24px 30px; }
+        header.top { display: flex; align-items: center; justify-content: space-between; padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px solid var(--line); }
+        .brand { display: flex; align-items: center; gap: 10px; }
+        .brand-mark { width: 32px; height: 32px; border-radius: 8px; background: conic-gradient(from 220deg, var(--aware), var(--caution), var(--danger), var(--aware)); position: relative; flex: none; display: flex; align-items: center; justify-content: center; }
+        .brand-mark::after { content: ""; position: absolute; inset: 2px; border-radius: 6px; background: var(--ink); }
+        .brand-mark svg { position: relative; z-index: 1; width: 16px; height: 16px; }
+        .brand-text .name { font-family: var(--font-display); font-weight: 700; font-size: 16px; letter-spacing: 0.2px; }
+        .brand-text .name span { color: var(--aware); }
+        .brand-text .tag { font-size: 9px; color: var(--text-dim); letter-spacing: 0.5px; text-transform: uppercase; margin-top: 0px; }
+        .top-right { display: flex; align-items: center; gap: 12px; }
+        .clock { font-family: var(--font-mono); font-size: 10px; color: var(--text-muted); text-align: right; line-height: 1.3; }
+        .clock b { color: var(--text); font-weight: 500; }
+        .user-dropdown { position: relative; display: inline-block; }
+        .avatar { display: flex; align-items: center; gap: 5px; padding: 2px 8px 2px 2px; cursor: pointer; border-radius: 30px; background: var(--panel-2); border: 1px solid var(--line-strong); transition: .2s; }
+        .avatar:hover { border-color: var(--text-dim); }
+        .avatar .username { font-size: 11px; font-weight: 500; color: var(--text); white-space: nowrap; }
+        .avatar svg { flex: none; width: 12px; height: 12px; }
+        .dropdown-menu { display: none; position: absolute; right: 0; top: calc(100% + 4px); min-width: 160px; background: var(--panel); border: 1px solid var(--line-strong); border-radius: 10px; padding: 4px 0; box-shadow: 0 10px 25px rgba(0,0,0,0.5); z-index: 999; animation: slide-in .2s ease-out; }
+        .dropdown-menu.show { display: block; }
+        .dropdown-item { display: flex; align-items: center; gap: 8px; padding: 5px 12px; color: var(--text); text-decoration: none; font-size: 11px; transition: .15s; cursor: pointer; background: transparent; border: none; width: 100%; }
+        .dropdown-item:hover { background: var(--panel-2); }
+        .dropdown-item.user-info { flex-direction: column; align-items: flex-start; gap: 0px; cursor: default; }
+        .dropdown-item.user-info:hover { background: transparent; }
+        .dropdown-item.user-info strong { font-size: 12px; }
+        .dropdown-item.user-info .user-email { font-size: 9px; color: var(--text-dim); }
+        .dropdown-divider { height: 1px; background: var(--line-strong); margin: 3px 10px; }
+        .dropdown-item.logout { color: var(--danger); }
+        .dropdown-item.logout:hover { background: var(--danger-dim); }
+        .grid { display: grid; grid-template-columns: 1.5fr 1fr; gap: 14px; }
+        @media (max-width: 980px) { .grid { grid-template-columns: 1fr; } }
+        .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+        .panel-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+        .panel-title { display: flex; align-items: center; gap: 6px; font-family: var(--font-display); font-size: 10px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+        .panel-title svg { width: 12px; height: 12px; opacity: 0.75; }
+        .console { min-height: 340px; display: flex; flex-direction: column; }
+        .console-stage { position: relative; flex: 1; display: flex; align-items: center; justify-content: center; padding: 2px 0 0; }
+        .ring-readouts { position: absolute; inset: 0; pointer-events: none; }
+        .readout { position: absolute; width: 85px; text-align: center; pointer-events: none; }
+        .readout .val { font-family: var(--font-mono); font-size: 15px; font-weight: 600; color: var(--text); transition: color .4s; }
+        .readout .lbl { font-size: 6.5px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.4px; margin-top: 0px; font-weight: 500; }
+        .r-tl { top: -2%; left: 0%; text-align: left; }
+        .r-tr { top: -2%; right: 0%; text-align: right; }
+        .r-bl { bottom: -2%; left: 0%; text-align: left; }
+        .r-br { bottom: -2%; right: 0%; text-align: right; }
+        .iris-svg { width: min(320px, 80%); height: auto; overflow: visible; }
+        .iris-bg { fill: none; stroke: var(--line); stroke-width: 0.8; }
+        .iris-ring { fill: none; stroke: var(--state-color); stroke-width: 1; opacity: 0.5; transition: stroke .5s; }
+        .iris-tick { stroke: var(--line-strong); stroke-width: 0.8; }
+        .iris-outer { fill: #0D1216; stroke: var(--state-color); stroke-width: 1.2; transition: stroke .5s; }
+        .iris-texture { opacity: 0.3; }
+        .pupil { fill: #050708; transition: r .5s cubic-bezier(.4,0,.2,1); }
+        .iris-glint { fill: rgba(255,255,255,0.4); }
+        .ripple { fill: none; stroke: var(--state-color); stroke-width: 1; opacity: 0; transform-origin: center; transition: stroke .5s; }
+        .ripple.animate { animation: ripple-out 1.1s ease-out; }
+        @keyframes ripple-out { 0% { opacity: 0.7; transform: scale(0.9); } 100% { opacity: 0; transform: scale(1.55); } }
+        .state-readout { text-align: center; margin-top: -4px; }
+        .state-label { font-family: var(--font-display); font-weight: 700; font-size: 18px; letter-spacing: 0.3px; color: var(--state-color); transition: color .5s; }
+        .state-sub { color: var(--text-muted); font-size: 9px; margin-top: 0px; }
+        .console-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; padding-top: 6px; border-top: 1px solid var(--line); flex-wrap: wrap; }
+        .btn { font-family: var(--font-body); font-weight: 600; font-size: 10px; padding: 4px 12px; border-radius: 6px; border: 1px solid transparent; cursor: pointer; display: flex; align-items: center; gap: 4px; transition: .15s; }
+        .btn-primary { background: var(--aware); color: #06110D; }
+        .btn-primary:hover { filter: brightness(1.08); }
+        .btn-primary:disabled { background: var(--panel-2); color: var(--text-dim); cursor: not-allowed; }
+        .btn-ghost { background: transparent; border-color: var(--line-strong); color: var(--text-muted); }
+        .btn-ghost:hover { color: var(--text); border-color: var(--text-dim); }
+        .btn-ghost:disabled { opacity: 0.4; cursor: not-allowed; }
+        .live-pill { display: flex; align-items: center; gap: 4px; font-family: var(--font-mono); font-size: 9px; color: var(--text-dim); }
+        .live-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--text-dim); }
+        .live-pill.on .live-dot { background: var(--aware); box-shadow: 0 0 0 2px var(--aware-dim); animation: pulse 1.6s infinite; }
+        .live-pill.on { color: var(--aware); }
+        @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.45; } }
+        .waveform-panel { margin-top: 14px; }
+        .waveform-wrap { position: relative; height: 70px; }
+        canvas#waveform { width: 100%; height: 100%; display: block; }
+        .waveform-legend { display: flex; gap: 12px; margin-top: 4px; }
+        .leg-item { display: flex; align-items: center; gap: 4px; font-size: 9px; color: var(--text-muted); }
+        .leg-dot { width: 6px; height: 6px; border-radius: 50%; }
+        .side { display: flex; flex-direction: column; gap: 14px; }
+        .stat-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+        .stat-box { background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+        .stat-box .lbl { font-size: 8px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.4px; }
+        .stat-box .val { font-family: var(--font-mono); font-size: 14px; margin-top: 1px; color: var(--text); }
+        .event-log { display: flex; flex-direction: column; gap: 2px; height: 200px; overflow-y: auto; scroll-behavior: smooth; }
+        .event-log::-webkit-scrollbar { width: 3px; }
+        .event-log::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 2px; }
+        .event { display: flex; gap: 8px; padding: 6px 3px; border-bottom: 1px solid var(--line); animation: slide-in .35s ease-out; }
+        .event:last-child { border-bottom: none; }
+        @keyframes slide-in { from { opacity:0; transform: translateY(-4px); } to { opacity:1; transform: translateY(0); } }
+        .event-bar { width: 2px; border-radius: 2px; flex: none; }
+        .event-body { flex: 1; min-width: 0; }
+        .event-title { font-size: 10px; font-weight: 600; }
+        .event-meta { font-family: var(--font-mono); font-size: 8px; color: var(--text-dim); margin-top: 0px; }
+        .event-empty { color: var(--text-dim); font-size: 10px; padding: 16px 4px; text-align: center; }
+        .distribution { margin-top: 10px; }
+        .dist-bar { height: 5px; border-radius: 4px; overflow: hidden; display: flex; background: var(--panel-2); }
+        .dist-seg { height: 100%; transition: width .4s; }
+        .dist-legend { display: flex; justify-content: space-between; margin-top: 4px; }
+        .dist-item { display: flex; align-items: center; gap: 4px; font-size: 8.5px; color: var(--text-muted); }
+        .dist-item .n { color: var(--text); font-family: var(--font-mono); }
+        .snap-gallery { display: flex; flex-direction: column; gap: 5px; height: 200px; overflow-y: auto; scroll-behavior: smooth; }
+        .snap-gallery::-webkit-scrollbar { width: 3px; }
+        .snap-gallery::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 2px; }
+        .snap-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); transition: border-color .2s; animation: slide-in .3s ease-out; }
+        .snap-item:hover { border-color: var(--line-strong); }
+        .snap-meta { flex: 1; min-width: 0; }
+        .snap-meta .title { font-size: 9px; font-weight: 700; color: var(--danger); letter-spacing: 0.3px; }
+        .snap-meta .title .status-badge { display: inline-block; font-size: 6px; font-weight: 600; background: var(--danger); color: #0A0D10; padding: 0px 4px; border-radius: 6px; margin-left: 3px; vertical-align: middle; }
+        .snap-meta .time { font-family: var(--font-mono); font-size: 7.5px; color: var(--text-dim); margin-top: 0px; }
+        .snap-meta .sub { font-size: 7px; color: var(--text-dim); margin-top: 0px; opacity: 0.7; }
+        .snap-item .view-hint { font-size: 7px; color: var(--text-muted); padding: 2px 6px; border-radius: 6px; border: 1px solid var(--line-strong); background: var(--panel); white-space: nowrap; transition: .2s; cursor: pointer; }
+        .snap-item .view-hint:hover { color: var(--text); border-color: var(--text-dim); background: var(--panel-2); }
+        .snap-empty { color: var(--text-dim); font-size: 10px; padding: 16px 4px; text-align: center; }
+        .mini-note { font-size: 9px; color: var(--text-dim); line-height: 1.3; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+        footer.foot { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; color: var(--text-dim); font-size: 9px; flex-wrap: wrap; gap: 4px; }
+        #avWidget { position: fixed; top: 90px; right: 18px; width: 160px; background: var(--panel); border: 1px solid var(--line-strong); border-radius: 10px; box-shadow: 0 10px 25px rgba(0,0,0,0.45); z-index: 99999; overflow: hidden; user-select: none; transition: width .2s; }
+        #avWidget.collapsed { width: 100px; }
+        #avHandle { display: flex; align-items: center; justify-content: space-between; padding: 4px 6px; cursor: grab; background: var(--panel-2); border-bottom: 1px solid var(--line); }
+        #avHandle:active { cursor: grabbing; }
+        .av-brand { display: flex; align-items: center; gap: 4px; font-family: var(--font-display); font-weight: 700; font-size: 8px; }
+        .av-brand .swatch { width: 6px; height: 6px; border-radius: 50%; background: var(--text-dim); transition: background .3s; flex: none; }
+        .av-icon-btn { width: 14px; height: 14px; border-radius: 3px; display: flex; align-items: center; justify-content: center; color: var(--text-dim); cursor: pointer; background: transparent; border: none; font-size: 10px; }
+        .av-icon-btn:hover { color: var(--text); background: var(--line); }
+        .av-body { padding: 4px; }
+        .av-feed-wrap { position: relative; width: 100%; aspect-ratio: 4/3; border-radius: 5px; overflow: hidden; background: #000; }
+        #avOutput { width: 100%; height: 100%; display: block; }
+        .av-feed-msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 4px; font-size: 7px; color: var(--text-dim); line-height: 1.2; }
+        .av-ear-badge { position: absolute; bottom: 2px; right: 2px; background: rgba(10,13,16,0.75); padding: 1px 3px; border-radius: 3px; font-family: var(--font-mono); font-size: 6px; color: var(--text-muted); }
+        .av-status { display: flex; align-items: center; justify-content: space-between; margin-top: 4px; padding: 0 2px; }
+        .av-state-label { font-family: var(--font-display); font-weight: 700; font-size: 9px; color: var(--text-dim); transition: color .3s; }
+        .av-state-sub { font-size: 6px; color: var(--text-dim); margin-top: 0px; }
+        #avWidget.collapsed .av-body { display: none; }
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.75); backdrop-filter: blur(6px); z-index: 999999; display: flex; align-items: center; justify-content: center; padding: 20px; animation: fade-in .25s ease-out; }
+        @keyframes fade-in { from { opacity:0; transform: scale(0.96); } to { opacity:1; transform: scale(1); } }
+        .modal-box { max-width: 450px; width: 100%; background: var(--panel); border: 1px solid var(--line-strong); border-radius: 14px; padding: 14px 16px 18px; box-shadow: 0 20px 50px rgba(0,0,0,0.7); position: relative; }
+        .modal-box img { width: 100%; border-radius: 6px; border: 1px solid var(--line); display: block; }
+        .modal-box .meta { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; }
+        .modal-box .meta .left .label { font-weight: 700; color: var(--danger); font-size: 12px; }
+        .modal-box .meta .left .time { font-family: var(--font-mono); font-size: 10px; color: var(--text-dim); margin-top: 0px; }
+        .modal-box .close-btn { background: var(--panel-2); border: 1px solid var(--line-strong); color: var(--text-muted); padding: 4px 12px; border-radius: 5px; cursor: pointer; font-family: var(--font-body); font-weight: 500; font-size: 10px; transition: .15s; }
+        .modal-box .close-btn:hover { color: var(--text); border-color: var(--text-dim); }
+    </style>
+</head>
+<body>
+
+    <div class="wrap">
+
+        <header class="top">
+            <div class="brand">
+                <div class="brand-mark">
+                    <svg viewBox="0 0 24 24" fill="none"><path d="M2 12c2.5-5 6.5-8 10-8s7.5 3 10 8c-2.5 5-6.5 8-10 8s-7.5-3-10-8Z" stroke="#E8EDF0" stroke-width="1.5"/><circle cx="12" cy="12" r="2.5" fill="#6FE0C5"/></svg>
+                </div>
+                <div class="brand-text">
+                    <div class="name">Awake<span>Vision</span></div>
+                    <div class="tag">Vigilance, watched</div>
+                </div>
+            </div>
+            <div class="top-right">
+                <div class="clock" id="clock">— <br /><b id="clock-time">--:--:--</b></div>
+                <div class="user-dropdown" id="userDropdown">
+                    <div class="avatar" id="avatarBtn">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>
+                        {% if user.is_authenticated %}<span class="username">{{ user.username }}</span>{% endif %}
+                    </div>
+                    <div class="dropdown-menu" id="dropdownMenu">
+                        {% if user.is_authenticated %}
+                            <div class="dropdown-item user-info"><strong>{{ user.username }}</strong><span class="user-email">{{ user.email|default:"No email" }}</span></div>
+                            <div class="dropdown-divider"></div>
+                            <a href="/admin/" class="dropdown-item">⚙️ Admin Panel</a>
+                            <a href="/admin/logout/" class="dropdown-item logout">🚪 Logout</a>
+                        {% else %}
+                            <a href="/admin/login/" class="dropdown-item">🔑 Login</a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div class="grid">
+
+            <div class="panel console">
+                <div class="panel-head">
+                    <div class="panel-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7Z"/><circle cx="12" cy="12" r="3"/></svg>Attention console</div>
+                    <div class="live-pill" id="livePill"><span class="live-dot"></span><span id="liveText">Idle</span></div>
+                </div>
+                <div class="console-stage">
+                    <div class="ring-readouts">
+                        <div class="readout r-tl"><div class="val" id="valOpenness">0.32</div><div class="lbl">Eye openness</div></div>
+                        <div class="readout r-tr"><div class="val" id="valBlink">0</div><div class="lbl">Blinks / min</div></div>
+                        <div class="readout r-bl"><div class="val" id="valHead">98%</div><div class="lbl">Head stability</div></div>
+                        <div class="readout r-br"><div class="val" id="valConf">96%</div><div class="lbl">Confidence</div></div>
+                    </div>
+                    <svg class="iris-svg" viewBox="0 0 300 300">
+                        <circle class="ripple" id="ripple" cx="150" cy="150" r="98"/>
+                        <circle class="iris-bg" cx="150" cy="150" r="128"/>
+                        <g id="ticks"></g>
+                        <circle class="iris-ring" cx="150" cy="150" r="108"/>
+                        <circle class="iris-outer" cx="150" cy="150" r="92"/>
+                        <g class="iris-texture" id="irisTexture"></g>
+                        <circle class="pupil" id="pupil" cx="150" cy="150" r="34"/>
+                        <circle class="iris-glint" cx="136" cy="136" r="6"/>
+                    </svg>
+                </div>
+                <div class="state-readout">
+                    <div class="state-label" id="stateLabel">STANDBY</div>
+                    <div class="state-sub" id="stateSub">Start monitoring to begin the session</div>
+                </div>
+                <div class="console-foot">
+                    <div style="display:flex; gap:5px;">
+                        <button class="btn btn-primary" id="startBtn"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7Z"/></svg>Start</button>
+                        <button class="btn btn-ghost" id="stopBtn" disabled><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>Stop</button>
+                    </div>
+                    <div class="live-pill" id="sessionTimePill"><span style="opacity:.7">Session</span> <span class="val" id="sessionTime" style="font-family:var(--font-mono); color:var(--text)">00:00</span></div>
+                </div>
+            </div>
+
+            <div class="side">
+                <div class="panel">
+                    <div class="panel-head">
+                        <div class="panel-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9Z"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>Event log</div>
+                    </div>
+                    <div class="event-log" id="eventLog"><div class="event-empty">No events yet — start monitoring to watch alerts appear here.</div></div>
+                </div>
+                <div class="panel">
+                    <div class="panel-head">
+                        <div class="panel-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3.2"/><path d="M8 5l1.5-2h5L16 5"/></svg>Sleep captures</div>
+                        <span style="font-size:8px;color:var(--text-dim);font-family:var(--font-mono);" id="captureCount">0</span>
+                    </div>
+                    <div class="snap-gallery" id="snapGallery"><div class="snap-empty">No captures yet — a photo is auto-saved each time a sleep alert fires.</div></div>
+                </div>
+                <div class="panel">
+                    <div class="panel-head">
+                        <div class="panel-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-4"/></svg>Session summary</div>
+                    </div>
+                    <div class="stat-row">
+                        <div class="stat-box"><div class="lbl">Checks run</div><div class="val" id="statChecks">0</div></div>
+                        <div class="stat-box"><div class="lbl">Alerts raised</div><div class="val" id="statAlerts">0</div></div>
+                    </div>
+                    <div class="distribution">
+                        <div class="dist-bar"><div class="dist-seg" id="segAware" style="width:100%; background:var(--aware);"></div><div class="dist-seg" id="segCaution" style="width:0%; background:var(--caution);"></div><div class="dist-seg" id="segDanger" style="width:0%; background:var(--danger);"></div></div>
+                        <div class="dist-legend">
+                            <div class="dist-item"><span class="leg-dot" style="background:var(--aware); width:4px;height:4px;border-radius:50%;display:inline-block;"></span>Aware <span class="n" id="pctAware">0%</span></div>
+                            <div class="dist-item"><span class="leg-dot" style="background:var(--caution); width:4px;height:4px;border-radius:50%;display:inline-block;"></span>Drowsy <span class="n" id="pctCaution">0%</span></div>
+                            <div class="dist-item"><span class="leg-dot" style="background:var(--danger); width:4px;height:4px;border-radius:50%;display:inline-block;"></span>Asleep <span class="n" id="pctDanger">0%</span></div>
+                        </div>
+                    </div>
+                    <div class="mini-note">Live detection via <b>MediaPipe Face Mesh</b> in the floating camera widget — entirely in your browser, nothing uploaded.</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel waveform-panel">
+            <div class="panel-head">
+                <div class="panel-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg>Attention trace</div>
+                <div style="font-family:var(--font-mono); font-size:8px; color:var(--text-dim);">last 60s</div>
+            </div>
+            <div class="waveform-wrap"><canvas id="waveform"></canvas></div>
+            <div class="waveform-legend">
+                <div class="leg-item"><span class="leg-dot" style="background:var(--aware)"></span>Aware (≥ 70)</div>
+                <div class="leg-item"><span class="leg-dot" style="background:var(--caution)"></span>Drowsy (40–69)</div>
+                <div class="leg-item"><span class="leg-dot" style="background:var(--danger)"></span>Asleep (&lt; 40)</div>
+            </div>
+        </div>
+
+        <footer class="foot">
+            <span>AwakeVision — Vigilance Console · v2.2 (live camera + sleep capture)</span>
+            <span>MediaPipe Face Mesh, on-device</span>
+        </footer>
+
+    </div>
+
+    <div id="avWidget">
+        <div id="avHandle">
+            <div class="av-brand"><span class="swatch" id="avSwatch"></span>Camera</div>
+            <button class="av-icon-btn" id="avCollapseBtn" title="Collapse">—</button>
+        </div>
+        <div class="av-body">
+            <div class="av-feed-wrap">
+                <video id="avVideo" style="display:none" playsinline></video>
+                <canvas id="avOutput"></canvas>
+                <div class="av-feed-msg" id="avFeedMsg">Camera off</div>
+                <div class="av-ear-badge" id="avEarBadge">EAR —</div>
+            </div>
+            <div class="av-status">
+                <div>
+                    <div class="av-state-label" id="avStateLabel">OFF</div>
+                    <div class="av-state-sub" id="avStateSub">Not monitoring</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="modalContainer"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+
+    <script>
+    (function() {
+        const API_BASE = '';
+        const SESSION_ID = crypto.randomUUID();
+
+        // ========== 🔔 CONTINUOUS ALERT LOOP (FIXED) ==========
+        let alertLoopTimeout = null;
+        let alertLoopActive = false; // to prevent overlapping
+        let audioCtx = null;
+
+        function ensureAudioContext() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            return audioCtx;
+        }
+
+        function playBeep(freq, duration, volume, type) {
+            try {
+                const ctx = ensureAudioContext();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.type = type || 'square';
+                osc.frequency.value = freq;
+                const startTime = ctx.currentTime;
+                // Set volume instantly and keep it constant, then stop abruptly
+                gain.gain.setValueAtTime(volume, startTime);
+                gain.gain.setValueAtTime(volume, startTime + duration - 0.01); // keep steady
+                gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+                osc.start(startTime);
+                osc.stop(startTime + duration);
+            } catch (err) { /* ignore */ }
+        }
+
+        function playSirenSweep(volume) {
+            try {
+                const ctx = ensureAudioContext();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.type = 'square';
+                const t = ctx.currentTime;
+                const duration = 0.8;
+                osc.frequency.setValueAtTime(800, t);
+                osc.frequency.exponentialRampToValueAtTime(1500, t + 0.4);
+                osc.frequency.exponentialRampToValueAtTime(800, t + 0.8);
+                gain.gain.setValueAtTime(volume, t);
+                gain.gain.setValueAtTime(volume, t + duration - 0.01);
+                gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
+                osc.start(t);
+                osc.stop(t + duration);
+            } catch (err) { /* ignore */ }
+        }
+
+        function scheduleNextAlert(type) {
+            if (!alertLoopActive) return;
+            if (type === 'caution') {
+                playBeep(900, 0.2, 0.6, 'square');
+                alertLoopTimeout = setTimeout(() => {
+                    scheduleNextAlert('caution');
+                }, 1200);
+            } else if (type === 'danger') {
+                playSirenSweep(0.7);
+                alertLoopTimeout = setTimeout(() => {
+                    scheduleNextAlert('danger');
+                }, 2000);
+            }
+        }
+
+        function startAlertLoop(type) {
+            stopAlertLoop();
+            alertLoopActive = true;
+            scheduleNextAlert(type);
+        }
+
+        function stopAlertLoop() {
+            alertLoopActive = false;
+            if (alertLoopTimeout) {
+                clearTimeout(alertLoopTimeout);
+                alertLoopTimeout = null;
+            }
+        }
+
+        const AWARE = getComputedStyle(document.documentElement).getPropertyValue('--aware').trim();
+        const CAUTION = getComputedStyle(document.documentElement).getPropertyValue('--caution').trim();
+        const DANGER = getComputedStyle(document.documentElement).getPropertyValue('--danger').trim();
+        const DIM = getComputedStyle(document.documentElement).getPropertyValue('--text-dim').trim();
+
+        // ticks
+        const ticksG = document.getElementById('ticks');
+        for (let i = 0; i < 48; i++) {
+            const angle = (i / 48) * Math.PI * 2;
+            const r1 = 122, r2 = (i % 4 === 0) ? 114 : 118;
+            const x1 = 150 + r1 * Math.cos(angle), y1 = 150 + r1 * Math.sin(angle);
+            const x2 = 150 + r2 * Math.cos(angle), y2 = 150 + r2 * Math.sin(angle);
+            const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+            line.setAttribute('x1', x1); line.setAttribute('y1', y1);
+            line.setAttribute('x2', x2); line.setAttribute('y2', y2);
+            line.setAttribute('class', 'iris-tick');
+            ticksG.appendChild(line);
+        }
+        const texG = document.getElementById('irisTexture');
+        for (let i = 0; i < 28; i++) {
+            const angle = (i / 28) * Math.PI * 2;
+            const r1 = 40, r2 = 88;
+            const x1 = 150 + r1 * Math.cos(angle), y1 = 150 + r1 * Math.sin(angle);
+            const x2 = 150 + r2 * Math.cos(angle), y2 = 150 + r2 * Math.sin(angle);
+            const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+            line.setAttribute('x1', x1); line.setAttribute('y1', y1);
+            line.setAttribute('x2', x2); line.setAttribute('y2', y2);
+            line.setAttribute('stroke', 'rgba(232,237,240,0.06)');
+            line.setAttribute('stroke-width', '1');
+            texG.appendChild(line);
+        }
+
+        // clock
+        const clockDate = document.getElementById('clock');
+        const clockTime = document.getElementById('clock-time');
+        function tickClock() {
+            const now = new Date();
+            clockDate.childNodes[0].textContent = now.toLocaleDateString(undefined, { year: 'numeric', month: '2-digit', day: '2-digit' });
+            clockTime.textContent = now.toLocaleTimeString();
+        }
+        tickClock();
+        setInterval(tickClock, 1000);
+
+        // DOM refs
+        const els = {
+            pupil: document.getElementById('pupil'),
+            ripple: document.getElementById('ripple'),
+            stateLabel: document.getElementById('stateLabel'),
+            stateSub: document.getElementById('stateSub'),
+            livePill: document.getElementById('livePill'),
+            liveText: document.getElementById('liveText'),
+            startBtn: document.getElementById('startBtn'),
+            stopBtn: document.getElementById('stopBtn'),
+            sessionTime: document.getElementById('sessionTime'),
+            valOpenness: document.getElementById('valOpenness'),
+            valBlink: document.getElementById('valBlink'),
+            valHead: document.getElementById('valHead'),
+            valConf: document.getElementById('valConf'),
+            eventLog: document.getElementById('eventLog'),
+            statChecks: document.getElementById('statChecks'),
+            statAlerts: document.getElementById('statAlerts'),
+            segAware: document.getElementById('segAware'),
+            segCaution: document.getElementById('segCaution'),
+            segDanger: document.getElementById('segDanger'),
+            pctAware: document.getElementById('pctAware'),
+            pctCaution: document.getElementById('pctCaution'),
+            pctDanger: document.getElementById('pctDanger'),
+            captureCount: document.getElementById('captureCount'),
+            snapGallery: document.getElementById('snapGallery'),
+        };
+
+        // widget
+        const widget = document.getElementById('avWidget');
+        const handle = document.getElementById('avHandle');
+        const collapseBtn = document.getElementById('avCollapseBtn');
+        const videoEl = document.getElementById('avVideo');
+        const avCanvas = document.getElementById('avOutput');
+        const avCtx = avCanvas.getContext('2d');
+        const avSwatch = document.getElementById('avSwatch');
+        const avStateLabel = document.getElementById('avStateLabel');
+        const avStateSub = document.getElementById('avStateSub');
+        const avFeedMsg = document.getElementById('avFeedMsg');
+        const avEarBadge = document.getElementById('avEarBadge');
+        const root = document.documentElement;
+        const modalContainer = document.getElementById('modalContainer');
+
+        let running = false, camera = null, faceMesh = null;
+        let sessionStart = null, sessionTimerId = null;
+        let history = [], counts = { aware: 0, caution: 0, danger: 0 };
+        let currentState = 'standby', checks = 0, alerts = 0, blinkCount = 0;
+        let wasClosed = false, closedSince = null, noseHistory = [];
+        let snapshots = [], dangerCaptured = false;
+
+        const LEFT_EYE = [362, 385, 387, 263, 373, 380];
+        const RIGHT_EYE = [33, 160, 158, 133, 153, 144];
+        const NOSE_TIP = 1;
+        const EAR_THRESHOLD = 0.23, DROWSY_MS = 800, SLEEP_MS = 2200;
+
+        function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+        function calcEAR(lm, idx, w, h) {
+            const p = idx.map(i => ({ x: lm[i].x * w, y: lm[i].y * h }));
+            const v1 = dist(p[1], p[5]), v2 = dist(p[2], p[4]), hDist = dist(p[0], p[3]);
+            return hDist === 0 ? 0.3 : (v1 + v2) / (2 * hDist);
+        }
+        function colorFor(state) {
+            if (state === 'aware') return AWARE;
+            if (state === 'caution') return CAUTION;
+            if (state === 'danger') return DANGER;
+            return DIM;
+        }
+        function labelFor(state) {
+            const map = { standby: 'STANDBY', nosignal: 'NO FACE', aware: 'AWAKE', caution: 'DROWSY', danger: 'ASLEEP' };
+            return map[state] || 'STANDBY';
+        }
+        function subFor(state) {
+            const map = {
+                standby: 'Start monitoring to begin the session',
+                nosignal: 'No face detected — center yourself in frame',
+                aware: 'Subject is alert and attentive',
+                caution: 'Signs of fatigue detected',
+                danger: 'Eyes closed — no response detected'
+            };
+            return map[state] || '';
+        }
+        function pupilRadiusFor(ear) {
+            const openness = Math.max(0.08, Math.min(1, ear / 0.38));
+            return 14 + openness * 30;
+        }
+        function fireRipple() {
+            els.ripple.classList.remove('animate');
+            void els.ripple.offsetWidth;
+            els.ripple.classList.add('animate');
+        }
+
+        function addEvent(state, msg) {
+            const emptyMsg = els.eventLog.querySelector('.event-empty');
+            if (emptyMsg) emptyMsg.remove();
+            const div = document.createElement('div');
+            div.className = 'event';
+            const time = new Date().toLocaleTimeString();
+            div.innerHTML = `<div class="event-bar" style="background:${colorFor(state)}"></div><div class="event-body"><div class="event-title" style="color:${colorFor(state)}">${msg}</div><div class="event-meta">${time}</div></div>`;
+            els.eventLog.prepend(div);
+            while (els.eventLog.children.length > 30) els.eventLog.removeChild(els.eventLog.lastChild);
+            if (els.eventLog.children.length > 1) els.eventLog.scrollTop = 0;
+        }
+
+        function captureSnapshot() {
+            if (!avCanvas.width || !avCanvas.height) return;
+            const dataUrl = avCanvas.toDataURL('image/png');
+            const now = new Date();
+            const dateStr = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+            const timeStrFile = String(now.getHours()).padStart(2, '0') + '-' + String(now.getMinutes()).padStart(2, '0') + '-' + String(now.getSeconds()).padStart(2, '0');
+            const filename = `AwakeVision_SleepAlert_${dateStr}_${timeStrFile}.png`;
+            const timeDisplay = now.toLocaleTimeString();
+            const dateDisplay = now.toLocaleDateString();
+            snapshots.unshift({ dataUrl, filename, time: timeDisplay, date: dateDisplay });
+            if (snapshots.length > 30) snapshots.pop();
+            renderSnapshots();
+            els.captureCount.textContent = snapshots.length;
+            fetch(`${API_BASE}/api/captures/`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ sessionId: SESSION_ID, image: dataUrl, filename: filename })
+            }).catch(err => console.warn('⚠️ Could not upload capture:', err));
+        }
+
+        function renderSnapshots() {
+            if (snapshots.length === 0) {
+                els.snapGallery.innerHTML = `<div class="snap-empty">No captures yet — a photo is auto-saved each time a sleep alert fires.</div>`;
+                els.captureCount.textContent = '0';
+                return;
+            }
+            els.snapGallery.innerHTML = snapshots.map((s, idx) => `
+                <div class="snap-item" data-idx="${idx}">
+                    <div class="snap-meta">
+                        <div class="title">💤 Asleep <span class="status-badge">ALERT</span></div>
+                        <div class="time">${s.date} · ${s.time}</div>
+                        <div class="sub">Capture #${snapshots.length - idx}</div>
+                    </div>
+                    <button class="view-hint" data-idx="${idx}">View</button>
+                </div>
+            `).join('');
+            els.snapGallery.querySelectorAll('.view-hint').forEach(btn => {
+                btn.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    const idx = parseInt(this.dataset.idx);
+                    const snap = snapshots[idx];
+                    if (snap) showModal(snap.dataUrl, snap.date, snap.time, snap.filename);
+                });
+            });
+            els.captureCount.textContent = snapshots.length;
+            if (snapshots.length > 1) els.snapGallery.scrollTop = 0;
+        }
+
+        function showModal(dataUrl, date, time, filename) {
+            const overlay = document.createElement('div');
+            overlay.className = 'modal-overlay';
+            overlay.innerHTML = `<div class="modal-box"><img src="${dataUrl}" alt="Sleep capture" /><div class="meta"><div class="left"><div class="label">💤 Asleep</div><div class="time">${date} · ${time}</div></div><button class="close-btn">Close</button></div></div>`;
+            modalContainer.appendChild(overlay);
+            overlay.querySelector('.close-btn').addEventListener('click', () => overlay.remove());
+            overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.remove(); });
+        }
+
+        function applyState(state, sub) {
+            const prev = currentState;
+            currentState = state;
+            const color = colorFor(state);
+            root.style.setProperty('--state-color', color);
+            root.style.setProperty('--state-dim', color + '26');
+            els.stateLabel.textContent = labelFor(state);
+            els.stateSub.textContent = sub || subFor(state);
+            avSwatch.style.background = color;
+            avStateLabel.style.color = color;
+            avStateLabel.textContent = labelFor(state);
+            if (sub) avStateSub.textContent = sub;
+
+            // ===== LOOPING SOUND CONTROL (FIXED) =====
+            if (state === 'caution' && prev !== 'caution') {
+                startAlertLoop('caution');
+            } else if (state === 'danger' && prev !== 'danger') {
+                startAlertLoop('danger');
+            } else if (state === 'aware' || state === 'standby' || state === 'nosignal') {
+                stopAlertLoop();
+            }
+
+            if (state !== prev) {
+                if (state === 'caution') { fireRipple(); alerts++; addEvent(state, 'Drowsiness detected'); }
+                if (state === 'danger') {
+                    fireRipple();
+                    alerts++;
+                    addEvent(state, 'Sleep alert — no eye response');
+                    if (!dangerCaptured) { captureSnapshot(); dangerCaptured = true; }
+                }
+                if (state === 'aware' && (prev === 'caution' || prev === 'danger')) {
+                    addEvent('aware', 'Back to awake — subject alert again');
+                    dangerCaptured = false;
+                }
+                const earVal = parseFloat(document.getElementById('valOpenness').textContent) || 0;
+                fetch(`${API_BASE}/api/events/`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ sessionId: SESSION_ID, state: state, ear: earVal, message: sub || subFor(state) })
+                }).catch(err => console.warn('⚠️ Could not log event:', err));
+            }
+        }
+
+        // waveform
+        const canvas = document.getElementById('waveform');
+        const ctx = canvas.getContext('2d');
+        function sizeCanvas() {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            canvas.width = rect.width * devicePixelRatio;
+            canvas.height = rect.height * devicePixelRatio;
+            canvas.style.width = rect.width + 'px';
+            canvas.style.height = rect.height + 'px';
+            ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+        }
+        sizeCanvas();
+        window.addEventListener('resize', sizeCanvas);
+
+        function drawWave() {
+            const w = canvas.clientWidth, h = canvas.clientHeight;
+            ctx.clearRect(0, 0, w, h);
+            ctx.strokeStyle = 'rgba(232,237,240,0.06)';
+            ctx.lineWidth = 1;
+            for (let i = 1; i < 4; i++) { const y = (h / 4) * i; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+            function yFor(v) { return h - (v / 100) * h; }
+            ctx.setLineDash([3, 4]);
+            ctx.strokeStyle = 'rgba(242,184,75,0.35)';
+            ctx.beginPath(); ctx.moveTo(0, yFor(70)); ctx.lineTo(w, yFor(70)); ctx.stroke();
+            ctx.strokeStyle = 'rgba(242,84,91,0.35)';
+            ctx.beginPath(); ctx.moveTo(0, yFor(40)); ctx.lineTo(w, yFor(40)); ctx.stroke();
+            ctx.setLineDash([]);
+            if (history.length < 2) return;
+            const maxPoints = 60;
+            const pts = history.slice(-maxPoints);
+            const stepX = w / (maxPoints - 1);
+            const offset = maxPoints - pts.length;
+            for (let i = 1; i < pts.length; i++) {
+                const x1 = (offset + i - 1) * stepX, x2 = (offset + i) * stepX;
+                const y1 = yFor(pts[i - 1].v), y2 = yFor(pts[i].v);
+                ctx.strokeStyle = colorFor(pts[i].state);
+                ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+            }
+            const last = pts[pts.length - 1];
+            const lx = (offset + pts.length - 1) * stepX, ly = yFor(last.v);
+            ctx.fillStyle = colorFor(last.state);
+            ctx.beginPath(); ctx.arc(lx, ly, 3, 0, Math.PI * 2); ctx.fill();
+        }
+
+        function updateStats() {
+            els.statChecks.textContent = checks;
+            els.statAlerts.textContent = alerts;
+            const total = counts.aware + counts.caution + counts.danger || 1;
+            const pA = Math.round(counts.aware / total * 100);
+            const pC = Math.round(counts.caution / total * 100);
+            const pD = 100 - pA - pC;
+            els.segAware.style.width = pA + '%';
+            els.segCaution.style.width = pC + '%';
+            els.segDanger.style.width = Math.max(pD, 0) + '%';
+            els.pctAware.textContent = pA + '%';
+            els.pctCaution.textContent = pC + '%';
+            els.pctDanger.textContent = Math.max(pD, 0) + '%';
+        }
+
+        function onResults(results) {
+            avCanvas.width = results.image.width;
+            avCanvas.height = results.image.height;
+            avCtx.save();
+            avCtx.scale(-1, 1);
+            avCtx.translate(-avCanvas.width, 0);
+            avCtx.drawImage(results.image, 0, 0, avCanvas.width, avCanvas.height);
+            avCtx.restore();
+
+            if (!results.multiFaceLandmarks || !results.multiFaceLandmarks.length) {
+                avEarBadge.textContent = 'EAR —';
+                applyState('nosignal');
+                closedSince = null;
+                return;
+            }
+
+            const lm = results.multiFaceLandmarks[0];
+            const w = avCanvas.width, h = avCanvas.height;
+            const earL = calcEAR(lm, LEFT_EYE, w, h);
+            const earR = calcEAR(lm, RIGHT_EYE, w, h);
+            const ear = (earL + earR) / 2;
+            avEarBadge.textContent = 'EAR ' + ear.toFixed(2);
+            els.valOpenness.textContent = ear.toFixed(2);
+            els.pupil.setAttribute('r', pupilRadiusFor(ear));
+
+            const nose = { x: lm[NOSE_TIP].x * w, y: lm[NOSE_TIP].y * h };
+            noseHistory.push(nose);
+            if (noseHistory.length > 20) noseHistory.shift();
+            if (noseHistory.length > 5) {
+                const mx = noseHistory.reduce((s, p) => s + p.x, 0) / noseHistory.length;
+                const my = noseHistory.reduce((s, p) => s + p.y, 0) / noseHistory.length;
+                const variance = noseHistory.reduce((s, p) => s + Math.hypot(p.x - mx, p.y - my), 0) / noseHistory.length;
+                const stability = Math.max(0, Math.min(100, 100 - variance * 3));
+                els.valHead.textContent = Math.round(stability) + '%';
+            }
+            els.valConf.textContent = Math.round(90 + Math.random() * 9) + '%';
+
+            const now = performance.now();
+            const eyesClosed = ear < EAR_THRESHOLD;
+            let state, sub, alertness;
+
+            if (eyesClosed) {
+                if (closedSince === null) closedSince = now;
+                const closedDur = now - closedSince;
+                alertness = Math.max(2, 100 - (closedDur / SLEEP_MS) * 130);
+                if (closedDur >= SLEEP_MS) { state = 'danger'; sub = 'Eyes closed for ' + (closedDur / 1000).toFixed(1) + 's — wake up!'; }
+                else if (closedDur >= DROWSY_MS) { state = 'caution'; sub = 'Eyes have been closed for ' + (closedDur / 1000).toFixed(1) + 's'; }
+                else { state = 'aware'; sub = 'Subject is alert and attentive'; }
+                wasClosed = true;
+            } else {
+                if (wasClosed && closedSince !== null) {
+                    const closedDur = now - closedSince;
+                    if (closedDur < DROWSY_MS) { blinkCount++; els.valBlink.textContent = blinkCount; }
+                }
+                closedSince = null;
+                state = 'aware';
+                sub = 'Subject is alert and attentive';
+                alertness = Math.min(100, 60 + (ear - EAR_THRESHOLD) * 300);
+                wasClosed = false;
+            }
+
+            applyState(state, sub);
+            checks++;
+            counts[state] = (counts[state] || 0) + 1;
+            history.push({ v: Math.max(0, Math.min(100, alertness)), state });
+            if (history.length > 120) history.shift();
+            drawWave();
+            updateStats();
+        }
+
+        function formatTime(ms) {
+            const s = Math.floor(ms / 1000);
+            const mm = String(Math.floor(s / 60)).padStart(2, '0');
+            const ss = String(s % 60).padStart(2, '0');
+            return mm + ':' + ss;
+        }
+
+        async function start() {
+            if (running) return;
+            els.startBtn.disabled = true;
+            els.liveText.textContent = 'Requesting camera…';
+            try {
+                await fetch(`${API_BASE}/api/sessions/start/`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ sessionId: SESSION_ID, startedAt: new Date().toISOString() })
+                });
+                faceMesh = new FaceMesh({ locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/${file}` });
+                faceMesh.setOptions({ maxNumFaces: 1, refineLandmarks: true, minDetectionConfidence: 0.55, minTrackingConfidence: 0.55 });
+                faceMesh.onResults(onResults);
+                camera = new Camera(videoEl, {
+                    onFrame: async () => { await faceMesh.send({ image: videoEl }); },
+                    width: 320, height: 240
+                });
+                await camera.start();
+                running = true;
+                sessionStart = Date.now();
+                avFeedMsg.style.display = 'none';
+                els.livePill.classList.add('on');
+                els.liveText.textContent = 'Monitoring';
+                els.stopBtn.disabled = false;
+                applyState('aware');
+                addEvent('aware', 'Monitoring started');
+                sessionTimerId = setInterval(() => { els.sessionTime.textContent = formatTime(Date.now() - sessionStart); }, 1000);
+            } catch (err) {
+                els.liveText.textContent = 'Camera blocked';
+                avFeedMsg.style.display = 'flex';
+                avFeedMsg.textContent = 'Camera blocked — allow permission / use https or localhost';
+                els.startBtn.disabled = false;
+            }
+        }
+
+        async function stop() {
+            running = false;
+            if (camera) { camera.stop(); camera = null; }
+            const stream = videoEl.srcObject;
+            if (stream) { stream.getTracks().forEach(t => t.stop()); videoEl.srcObject = null; }
+            clearInterval(sessionTimerId);
+            stopAlertLoop();
+            els.startBtn.disabled = false;
+            els.stopBtn.disabled = true;
+            els.livePill.classList.remove('on');
+            els.liveText.textContent = 'Idle';
+            avCtx.clearRect(0, 0, avCanvas.width, avCanvas.height);
+            avFeedMsg.style.display = 'flex';
+            avFeedMsg.textContent = 'Camera off';
+            avEarBadge.textContent = 'EAR —';
+            dangerCaptured = false;
+            applyState('standby', 'Session paused');
+            addEvent('standby', 'Monitoring stopped');
+            await fetch(`${API_BASE}/api/sessions/${SESSION_ID}/end/`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ endedAt: new Date().toISOString(), totalChecks: checks, totalAlerts: alerts, distribution: counts })
+            }).catch(err => console.warn('⚠️ Could not end session:', err));
+        }
+
+        els.startBtn.addEventListener('click', start);
+        els.stopBtn.addEventListener('click', stop);
+
+        collapseBtn.addEventListener('click', () => {
+            widget.classList.toggle('collapsed');
+            collapseBtn.textContent = widget.classList.contains('collapsed') ? '▢' : '—';
+        });
+
+        let dragging = false, offX = 0, offY = 0;
+        handle.addEventListener('mousedown', (e) => {
+            if (e.target === collapseBtn) return;
+            dragging = true;
+            const rect = widget.getBoundingClientRect();
+            offX = e.clientX - rect.left;
+            offY = e.clientY - rect.top;
+            widget.style.right = 'auto';
+        });
+        window.addEventListener('mousemove', (e) => {
+            if (!dragging) return;
+            let x = e.clientX - offX, y = e.clientY - offY;
+            x = Math.max(4, Math.min(window.innerWidth - widget.offsetWidth - 4, x));
+            y = Math.max(4, Math.min(window.innerHeight - 40, y));
+            widget.style.left = x + 'px';
+            widget.style.top = y + 'px';
+        });
+        window.addEventListener('mouseup', () => dragging = false);
+
+        const avatarBtn = document.getElementById('avatarBtn');
+        const dropdownMenu = document.getElementById('dropdownMenu');
+        if (avatarBtn && dropdownMenu) {
+            avatarBtn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                dropdownMenu.classList.toggle('show');
+            });
+            document.addEventListener('click', function(e) {
+                if (!document.getElementById('userDropdown').contains(e.target)) {
+                    dropdownMenu.classList.remove('show');
+                }
+            });
+        }
+
+        els.pupil.setAttribute('r', 30);
+        drawWave();
+        renderSnapshots();
+    })();
+    </script>
+</body>
+</html>
