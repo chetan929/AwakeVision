@@ -315,9 +315,9 @@
         const API_BASE = '';
         const SESSION_ID = crypto.randomUUID();
 
-        // ========== 🔔 CONTINUOUS ALERT LOOP (FIXED) ==========
+        // ========== 🔔 LONGER, CONTINUOUS ALERT LOOP ==========
         let alertLoopTimeout = null;
-        let alertLoopActive = false; // to prevent overlapping
+        let alertLoopActive = false;
         let audioCtx = null;
 
         function ensureAudioContext() {
@@ -340,16 +340,15 @@
                 osc.type = type || 'square';
                 osc.frequency.value = freq;
                 const startTime = ctx.currentTime;
-                // Set volume instantly and keep it constant, then stop abruptly
                 gain.gain.setValueAtTime(volume, startTime);
-                gain.gain.setValueAtTime(volume, startTime + duration - 0.01); // keep steady
+                gain.gain.setValueAtTime(volume, startTime + duration - 0.01);
                 gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
                 osc.start(startTime);
                 osc.stop(startTime + duration);
             } catch (err) { /* ignore */ }
         }
 
-        function playSirenSweep(volume) {
+        function playSirenSweep(duration, volume) {
             try {
                 const ctx = ensureAudioContext();
                 const osc = ctx.createOscillator();
@@ -358,10 +357,15 @@
                 gain.connect(ctx.destination);
                 osc.type = 'square';
                 const t = ctx.currentTime;
-                const duration = 0.8;
+                // Sweep up and down multiple times within duration
+                const steps = 4;
+                const stepDuration = duration / steps;
                 osc.frequency.setValueAtTime(800, t);
-                osc.frequency.exponentialRampToValueAtTime(1500, t + 0.4);
-                osc.frequency.exponentialRampToValueAtTime(800, t + 0.8);
+                for (let i = 0; i < steps; i++) {
+                    const freq = i % 2 === 0 ? 1500 : 800;
+                    const time = t + (i + 1) * stepDuration;
+                    osc.frequency.exponentialRampToValueAtTime(freq, time);
+                }
                 gain.gain.setValueAtTime(volume, t);
                 gain.gain.setValueAtTime(volume, t + duration - 0.01);
                 gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
@@ -373,15 +377,15 @@
         function scheduleNextAlert(type) {
             if (!alertLoopActive) return;
             if (type === 'caution') {
-                playBeep(900, 0.2, 0.6, 'square');
+                playBeep(900, 0.4, 0.7, 'square');
                 alertLoopTimeout = setTimeout(() => {
                     scheduleNextAlert('caution');
-                }, 1200);
+                }, 800);
             } else if (type === 'danger') {
-                playSirenSweep(0.7);
+                playSirenSweep(1.5, 0.8);
                 alertLoopTimeout = setTimeout(() => {
                     scheduleNextAlert('danger');
-                }, 2000);
+                }, 1700);
             }
         }
 
@@ -615,7 +619,7 @@
             avStateLabel.textContent = labelFor(state);
             if (sub) avStateSub.textContent = sub;
 
-            // ===== LOOPING SOUND CONTROL (FIXED) =====
+            // ===== LOOPING SOUND CONTROL (LONGER) =====
             if (state === 'caution' && prev !== 'caution') {
                 startAlertLoop('caution');
             } else if (state === 'danger' && prev !== 'danger') {
